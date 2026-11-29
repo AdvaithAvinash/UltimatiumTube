@@ -403,3 +403,8 @@ Two build-time gates, one per side.
   app gets is not there, it waits up to eight seconds for the service (once per opening) before loading
   YouTube directly, and the page shows a notice (`__tubeServiceDown`). Smart search rewrites only
   requests and questions.
+- **Playback as in YouTube's own app (1.18.3):** `mods/shell/ui.css` dropped its Cobalt-era overrides of
+  YouTube's watch screen (a shade forced on over the video at all times, the progress bar's layers, the
+  Shorts tiles' header); what is left styles only the panels and buttons UltimatiumTube adds. The
+  wallpaper or background colour steps aside not only on `#/watch` but also for the Shorts player and
+  any video playing full screen (both keep the home's `#/`), looked at every second.

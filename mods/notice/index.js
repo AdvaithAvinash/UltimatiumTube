@@ -17,6 +17,7 @@ const WELCOME = [
 ];
 
 const WHATS_NEW = [
+    ['Playback as in YouTube\u2019s app', 'No old style tweaks over the video (the dimming shade is gone), and no wallpaper around a playing video or Short'],
     ['Ads, again', 'Ads YouTube now cuts into the video itself are muted, sped through and skipped; answers read another way are cleaned too'],
     ['Wallpapers', 'Come from the app itself, so they show without the app\u2019s service'],
     ['The service starts with the app', 'So UltimatiumTube mode gets the real YouTube app page; if it cannot, a notice says why'],

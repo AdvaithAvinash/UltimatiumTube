@@ -297,7 +297,22 @@ const clearBackdrop = (checkGone) => {
     if (still !== null && still !== 'none' && still !== '' && still === state.seen) reload();
 };
 
-const watching = () => /^#?\/watch/.test(String(window.location.hash || ''));
+// A video playing, as YouTube's own app shows it: over a plain black screen, with nothing of ours
+// behind it or around it. The watch screen, the Shorts player (which keeps the home's address), or a
+// video filling most of the screen.
+const playingFull = () => {
+    const media = document.querySelector('video');
+    if (!media || media.paused) return false;
+    try {
+        const box = media.getBoundingClientRect();
+        return box.width >= (window.innerWidth || 1920) * 0.85 || box.height >= (window.innerHeight || 1080) * 0.85;
+    } catch (error) {
+        return false;
+    }
+};
+
+const watching = () => /^#?\/watch/.test(String(window.location.hash || ''))
+    || !!document.querySelector('ytlr-shorts-page') || playingFull();
 
 // The app may draw its own backdrop again after a change of screen, so while one is painted it is
 // painted again now and then.
@@ -384,8 +399,16 @@ const start = () => {
         applyBackdrop(false);
     });
 
-    // The wallpaper steps aside while a video plays, and comes back after.
+    // The wallpaper steps aside while a video plays, and comes back after: on a change of screen, and,
+    // since the Shorts player and a video started over the home keep the home's address, looked at
+    // every second too.
     window.addEventListener('hashchange', () => applyBackdrop(false));
+    every('tube backdrop while watching', 1000, () => {
+        const desired = backdropOf(configRead);
+        if (!desired) return;
+        if (state.painted && watching()) clearBackdrop(false);
+        else if (!state.painted && !watching()) applyBackdrop(false);
+    });
 
     // The page builds itself as it loads, so what was painted early is painted again once it has.
     window.addEventListener('load', () => {
@@ -395,5 +418,5 @@ const start = () => {
 };
 
 export {
-    themeCss, wallpaperOf, backdropOf, wallpaperOffNow, WALLPAPER_FILES, WALLPAPER_COLLECTIONS, WALLPAPERS, BACKGROUNDS, ACCENTS, FONTS, start
+    themeCss, wallpaperOf, backdropOf, wallpaperOffNow, watching, WALLPAPER_FILES, WALLPAPER_COLLECTIONS, WALLPAPERS, BACKGROUNDS, ACCENTS, FONTS, start
 };

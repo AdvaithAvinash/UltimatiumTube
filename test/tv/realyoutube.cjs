@@ -215,10 +215,20 @@ const TIZEN = `window.tizen = { tvinputdevice: { registerKey: () => undefined },
         await fresh.screenshot({ path: path.join(os.tmpdir(), 'smarttube-search.png') });
 
         // A Short from the results opens in YouTube's own Shorts player, as in YouTube's own TV app.
-        const shortsRow = await fresh.evaluate(() => Array.prototype.findIndex.call(document.querySelectorAll('#tube-smart .ust-row'),
-            (row) => /SHORT/.test(row.innerText)));
-        if (shortsRow > 0) {
-            for (let i = 0; i < shortsRow; i += 1) { await fresh.keyboard.press('ArrowDown'); await sleep(250); }
+        // The first Short in the results, wherever it is: its row and its place in the row.
+        const shortAt = await fresh.evaluate(() => {
+            const rows = Array.prototype.slice.call(document.querySelectorAll('#tube-smart .ust-row'));
+            for (let row = 0; row < rows.length; row += 1) {
+                const cards = Array.prototype.slice.call(rows[row].querySelectorAll('.ust-card'));
+                const card = cards.findIndex((one) => /^SHORT$/.test((one.querySelector('.ust-kind') || {}).textContent || ''));
+                if (card !== -1) return { row, card };
+            }
+            return null;
+        });
+        if (shortAt) {
+            // The results open on the first card of the first row.
+            for (let i = 0; i < shortAt.row; i += 1) { await fresh.keyboard.press('ArrowDown'); await sleep(250); }
+            for (let i = 0; i < shortAt.card; i += 1) { await fresh.keyboard.press('ArrowRight'); await sleep(200); }
             const onShort = await fresh.evaluate(() => /SHORT/.test((document.querySelector('#tube-smart .ust-card.ust-focus') || {}).innerText || ''));
             await fresh.keyboard.press('Enter');
             const reel = await until(() => fresh.evaluate(() => !!document.querySelector('ytlr-shorts-page')

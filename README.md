@@ -293,6 +293,52 @@ for as long as the TV has it, and keeps a copy of the sign-in in its own folder 
 new address, it puts the sign-in back and reloads once. The copy is only ever given to the TV itself.
 Giving the TV a fixed address in your router (a DHCP reservation) avoids the change altogether.
 
+### Cloudflare, DNS and VPNs
+
+UltimatiumTube runs entirely on the TV (its small service included), so it needs nothing hosted
+anywhere and works on any network that reaches the sites below.
+
+- **Cloudflare DNS (1.1.1.1)** on the TV or the router: works like any other DNS.
+- **1.1.1.1 for Families (1.1.1.2 / 1.1.1.3):** works; it blocks malware and adult sites, not these.
+- **Cloudflare WARP or another VPN:** works, but YouTube sometimes treats shared VPN addresses as
+  suspicious and asks you to sign in or confirm you are not a bot. That is YouTube, not the app;
+  turning the VPN off for the TV fixes it.
+- **Hosting UltimatiumTube on Cloudflare (Pages or Workers):** not needed, and it would not help.
+  Updates come from GitHub.
+- **A blocker (Pi-hole, AdGuard, NextDNS) or a firewall:** let the sites below through. If one is
+  blocked, only its feature stops; YouTube itself still plays.
+
+| Site | What it is for |
+| --- | --- |
+| `www.youtube.com`, `*.googlevideo.com`, `i.ytimg.com`, `accounts.google.com` | YouTube, its videos, thumbnails and signing in |
+| `sponsor.ajay.app` | SponsorBlock segments and DeArrow titles |
+| `returnyoutubedislikeapi.com` | Dislike counts |
+| `lrclib.net` | Lyrics in View as |
+| `raw.githubusercontent.com`, `github.com` | Self-updates |
+
+### Checking that it works on your network
+
+Open these on a phone or computer on the **same Wi-Fi as the TV**. Each should show text or data, not
+an error or a blocked page:
+
+| Open | Checks |
+| --- | --- |
+| https://www.youtube.com/tv | YouTube's TV page |
+| https://sponsor.ajay.app/api/status | SponsorBlock |
+| https://returnyoutubedislikeapi.com/votes?videoId=dQw4w9WgXcQ | Return YouTube Dislike |
+| https://lrclib.net/api/search?q=never%20gonna%20give%20you%20up | Lyrics |
+| https://raw.githubusercontent.com/AdvaithAvinash/UltimatiumTube/main/updates/manifest.json | Self-updates (shows the newest version) |
+
+Then on the TV:
+
+1. Open UltimatiumTube and play a few videos: no adverts should play.
+2. Play a recent sponsored video (most Linus Tech Tips videos have one): the sponsor part is skipped
+   with a note on screen.
+3. Play a song, press **View as** in the player's buttons and choose **Lyrics**: the words appear
+   line by line.
+4. Under **Settings > UltimatiumTube > Ultimate Settings > Ultimate Dev Options**, **Version** should match the newest
+   one in the manifest above.
+
 ### What is not here
 
 Automatic frame-rate matching, which TizenTube Cobalt offers, is not in UltimatiumTube. It needs a

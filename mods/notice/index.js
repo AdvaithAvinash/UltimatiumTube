@@ -17,7 +17,7 @@ const WELCOME = [
 ];
 
 const WHATS_NEW = [
-    ['Sign-in on older TVs', 'Signing in works again on Tizen 5.0 and older: once the code is confirmed on the phone, YouTube opens signed in, not \u201cSomething went wrong\u201d'],
+    ['Sign-in on Tizen 5.0 and older, again', 'The Tizen 5.0 package runs in Samsung\u2019s own YouTube engine again, as 1.14 and 1.15 did: sign in with your phone or your remote'],
     ['View as: Video, Audio or Lyrics', 'A View as button in the player, for everyone: the song\u2019s art alone, or its lyrics line by line to sing along'],
     ['Clear title over the video', 'The title and the time stand on the picture again, with no black box behind them; the buttons keep theirs'],
     ['Playback as in YouTube\u2019s app', 'No old style tweaks over the video (the dimming shade is gone), and no wallpaper around a playing video or Short'],

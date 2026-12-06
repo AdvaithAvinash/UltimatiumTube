@@ -89,7 +89,22 @@ const TIZEN = `(() => {
     const config = fs.readFileSync(path.join(dir, 'config.xml'), 'utf8');
     check('the widget says which version and which kind of script it carries, for the self-update',
         /"version":"\d+\.\d+\.\d+"/.test(fs.readFileSync(path.join(dir, 'build.json'), 'utf8')));
-    check('the widget claims no Cobalt container', !/nativeID|native\.userdata/.test(config));
+    // Tizen 5.0 and older run YouTube in Samsung's own YouTube engine, as 1.14 and 1.15 did, which those
+    // TVs sign in with; the page is served by the app's service. The loader is kept only for a TV that
+    // does not hand the launch over.
+    const legacy = /required_version="3\.0"/.test(config);
+    if (legacy) {
+        check('the 5.0 widget runs in Samsung\'s YouTube engine, with YouTube served by its own service, as 1.15 did',
+            /metadata\/pkgid" value="com\.samsung\.tv\.cobalt"/.test(config)
+            && /metadata\/nativeID" value="com\.samsung\.tv\.cobalt-yt"/.test(config)
+            && /native\.userdata" value="--base_url=http:\/\/127\.0\.0\.2:8189\/tv --dial_name=UltimatiumTube --use_eden"/.test(config)
+            && /prelaunch\.support" value="true"/.test(config)
+            && !/force\.loadDefaultURI|waitingscreen\.type/.test(config));
+        check('and loads YouTube itself only when the TV shows its page instead',
+            /document\.hidden/.test(fs.readFileSync(path.join(dir, 'index.html'), 'utf8')));
+    } else {
+        check('the widget claims no Cobalt container', !/nativeID|native\.userdata/.test(config));
+    }
     check('nor holds every key back to tell a long press (keyrouter.long.press)', !/keyrouter\.long\.press/.test(config));
     check('and opens the loader', /<content src="index\.html"\/>/.test(config) && fs.existsSync(path.join(dir, 'loader.js')) && fs.existsSync(path.join(dir, 'userScript.js')));
 

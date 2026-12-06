@@ -10,7 +10,10 @@ const { load, parseUrl, ROOT } = require('./lib/config.js');
 const paths = require('./lib/paths.js');
 const { PROXY, DEV } = require('../service/lib/ports.js');
 
-// Cobalt 20 cannot trust our CA, so the 5.0+ widget loads the page from the service instead.
+// Tizen 5.0 and older run YouTube inside Samsung's own YouTube engine (Cobalt), as 1.14 and 1.15 did:
+// signing in works there and not in those TVs' web engine, which answers "Something went wrong" once
+// the code is confirmed, and Cobalt offers "Sign in with your remote" too. Cobalt 20 cannot trust our
+// CA, so the page is loaded from the service, which puts the userscript on it.
 const APPS = [
     { label: 'UltimatiumTube 5.5+', output: paths.WGT, include: paths.WIDGET, requiredVersion: null, servedFrom: null, packageId: null, flavor: 'modern' },
     {
@@ -20,7 +23,8 @@ const APPS = [
         output: paths.WGT_LEGACY,
         include: paths.WIDGET_LEGACY,
         requiredVersion: '3.0',
-        servedFrom: null,
+        container: true,
+        servedFrom: `http://127.0.0.2:${PROXY}/tv`,
         flavor: 'legacy',
         // The same package as the 5.5 widget: a TV runs one of the two, and a store that lists both
         // must see one app.
@@ -169,6 +173,72 @@ function setPackageId(staging, id) {
     writeFileSync(path, xml.split(found[1]).join(id));
 }
 
+// The web engine's launch settings, which the container route does not take.
+const WEB_ENGINE = [
+    /\n[ \t]*<!-- YouTube runs in the TV's own web engine[\s\S]*?-->/,
+    /\n[ \t]*<tizen:metadata key="http:\/\/samsung\.com\/tv\/metadata\/waitingscreen\.type"[^>]*\/>/,
+    /\n[ \t]*<tizen:metadata key="http:\/\/samsung\.com\/tv\/metadata\/force\.loadDefaultURI"[^>]*\/>/,
+    /\n[ \t]*<tizen:metadata key="http:\/\/samsung\.com\/tv\/metadata\/category"[^>]*\/>/,
+    /\n[ \t]*<tizen:metadata key="http:\/\/samsung\.com\/tv\/metadata\/application\/watchdog\.set"[^>]*\/>/
+];
+
+const meta = (key, value) => `    <tizen:metadata key="http://samsung.com/tv/metadata/${key}" value="${xmlAttribute(value)}"/>`;
+
+// The TV starts Samsung's Cobalt (the engine of its own YouTube app) in place of index.html: the
+// launch settings 1.14 and 1.15 shipped, which Tizen 5.0 TVs sign in with.
+function useContainer(staging) {
+    const path = join(staging, 'config.xml');
+    const xml = WEB_ENGINE.reduce((text, expression) => text.replace(expression, ''), readFileSync(path, 'utf8'));
+
+    const floating = '    <tizen:metadata key="http://samsung.com/tv/metadata/floating.navigation"';
+    const fourK = /(<tizen:metadata key="http:\/\/samsung\.com\/tv\/metadata\/html5\.4k\.support"[^>]*\/>\n)/;
+    if (xml.indexOf(floating) === -1 || !fourK.test(xml)) {
+        throw friendly('config.xml has changed shape; the container settings have nowhere to go.');
+    }
+
+    const container = [
+        '',
+        meta('pkgid', 'com.samsung.tv.cobalt'),
+        meta('nativeID', 'com.samsung.tv.cobalt-yt'),
+        meta('native.userdata', '--base_url=file:///ultimatiumtube/boot.html --dial_name=UltimatiumTube --use_eden')
+    ].join('\n');
+
+    writeFileSync(path, xml
+        .replace(floating, `${meta('prelaunch.support', 'true')}\n${floating}`)
+        .replace(fourK, `$1${container}\n`)
+        .replace(/<tizen:description>[^<]*<\/tizen:description>/, '<tizen:description>The proxy and userscript injection.</tizen:description>')
+        .replace(/\n\n\n+/g, '\n\n'));
+}
+
+// The page shown only on a TV that does not hand the launch over to Cobalt: YouTube is loaded there in
+// the TV's web engine, as the 5.5 widget does. Started only while the page is on screen, so a TV that
+// keeps it in the background behind Cobalt never loads YouTube twice.
+const FALLBACK = [
+    '<script>',
+    '(function () {',
+    '    var started = false;',
+    '    function start() {',
+    '        if (started || document.hidden) return;',
+    '        started = true;',
+    "        var script = document.createElement('script');",
+    "        script.src = 'loader.js';",
+    '        document.body.appendChild(script);',
+    '    }',
+    "    document.addEventListener('visibilitychange', function () { setTimeout(start, 1500); });",
+    '    setTimeout(start, 1500);',
+    '}());',
+    '</script>'
+].join('\n');
+
+function loadOnlyIfShown(staging) {
+    const path = join(staging, 'index.html');
+    const html = readFileSync(path, 'utf8');
+    const tag = '<script src="loader.js"></script>';
+    if (html.indexOf(tag) === -1) throw friendly('index.html no longer loads loader.js as expected.');
+
+    writeFileSync(path, html.replace(tag, FALLBACK));
+}
+
 // Cobalt 20 has no --content, so --base_url points at the service instead.
 function servePage(staging, baseUrl) {
     const path = join(staging, 'config.xml');
@@ -250,6 +320,10 @@ async function packageApp(config, app) {
         if (app.requiredVersion) setRequiredVersion(staging, app.requiredVersion);
         if (app.packageId) setPackageId(staging, app.packageId);
         writeBuild(staging, config, app);
+        if (app.container) {
+            useContainer(staging);
+            loadOnlyIfShown(staging);
+        }
         if (app.servedFrom) servePage(staging, app.servedFrom);
         addCobaltProfile(staging);
         checkThePortsAgree(staging, config.ports);
@@ -287,4 +361,6 @@ async function main() {
     ui.blank();
 }
 
-main().catch((err) => ui.crash(err));
+if (require.main === module) main().catch((err) => ui.crash(err));
+
+module.exports = { useContainer, loadOnlyIfShown, servePage, APPS };

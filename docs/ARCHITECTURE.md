@@ -426,3 +426,14 @@ Two build-time gates, one per side.
   (`lyrics.js`), timed lines drawn by `video.currentTime`; YouTube Music's own Lyrics tab (WEB_REMIX
   `next`, then `browse` of its `MPLY` id) when LRCLIB has none. Leaving the watch screen goes back to
   Video.
+- **Tizen 5.0 and under in Samsung's YouTube engine again (1.19.1):** signing in still failed on Tizen 5.0
+  in 1.19.0, in the TV's web engine, while 1.14 and 1.15 (the Cobalt container route) signed in. So
+  `tools/package.js` gives the 5.0 widget the launch settings 1.15 shipped (`useContainer`): `pkgid`
+  `com.samsung.tv.cobalt`, `nativeID` `com.samsung.tv.cobalt-yt`, `prelaunch.support`, and
+  `native.userdata` `--base_url=http://127.0.0.2:8189/tv --dial_name=UltimatiumTube --use_eden`, with the
+  web engine's launch settings taken out. The service, unchanged since 1.14 apart from `/__tube/tvpage`,
+  serves `/tv` with the userscript on it (`pageHost()` is `'service'`), and Cobalt offers *Sign in with
+  your remote* again. The widget's `index.html` starts `loader.js` only when the page is on screen
+  (`loadOnlyIfShown`), for a TV that does not hand the launch over. That widget does not self-update:
+  the loader does not run in Cobalt.
+

@@ -45,7 +45,9 @@ TV > install the `.wgt`; or `tizen install -n UltimatiumTubetizen5.5.wgt -t <you
 ### Which file
 
 **UltimatiumTube is supported on Tizen 3.0 and newer.** Tizen 5 or under (3.0, 4.0, 5.0): install
-`UltimatiumTubetizen5.0.wgt`. Tizen 5.5 or above: install `UltimatiumTubetizen5.5.wgt`.
+`UltimatiumTubetizen5.0.wgt`. Tizen 5.5 or above: install `UltimatiumTubetizen5.5.wgt`. The "5.0" and "5.5"
+in the names are the two packages, not the only versions supported: the 5.0 package is for Tizen 5.0 and
+every version under it, the 5.5 package for Tizen 5.5 and every version above it.
 
 ### First start
 

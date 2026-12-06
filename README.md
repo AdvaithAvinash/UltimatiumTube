@@ -3,7 +3,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/AdvaithAvinash/UltimatiumTube?display_name=tag&style=for-the-badge&logo=github&label=Latest%20Release)](https://github.com/AdvaithAvinash/UltimatiumTube/releases/latest)
 [![Release Downloads](https://img.shields.io/github/downloads/AdvaithAvinash/UltimatiumTube/total?style=for-the-badge&logo=github&label=Total%20Downloads)](https://github.com/AdvaithAvinash/UltimatiumTube/releases)
 ![Android](https://img.shields.io/badge/Android-Supported-3DDC84?logo=android&logoColor=white)
-![Tizen](https://img.shields.io/badge/Samsung-Tizen-1428A0?logo=samsung&logoColor=white)
+![Tizen](https://img.shields.io/badge/Samsung_Tizen-3.0_and_newer-1428A0?logo=samsung&logoColor=white)
 ![Android TV](https://img.shields.io/badge/Android-TV-3DDC84?logo=androidtv&logoColor=white)
 ![AI Search](https://img.shields.io/badge/AI-Search-8A2BE2)
 ![Multi Source](https://img.shields.io/badge/Multi--Source-Streaming-blue)
@@ -151,6 +151,12 @@ with YouTube's own TV interface left as it is.
 
 - **Tizen 5 or under** (Tizen 3.0, 4.0 and 5.0): choose **`UltimatiumTubetizen5.0.wgt`**.
 - **Tizen 5.5 or above** (Tizen 5.5, 6, 6.5, 7, 8, 9 and newer): choose **`UltimatiumTubetizen5.5.wgt`**.
+
+> **The file names are not the only versions supported.** "5.0" and "5.5" name the two packages, not
+> the only Tizen versions UltimatiumTube runs on. `UltimatiumTubetizen5.0.wgt` is for **Tizen 5.0 TVs
+> and every version under it** (3.0, 4.0 and 5.0), and `UltimatiumTubetizen5.5.wgt` is for **Tizen 5.5
+> TVs and every version above it** (5.5, 6, 6.5, 7, 8, 9 and newer). Between them, every Samsung TV on
+> Tizen 3.0 or newer is covered.
 
 Pick the file from the [releases](https://github.com/AdvaithAvinash/UltimatiumTube/releases).
 [docs/INSTALL.md](docs/INSTALL.md) has the steps for each route.
@@ -425,8 +431,8 @@ The self-updating mechanism was tested using the TV simulator.
 | Activate update on next startup | Passed |
 | Reject a broken update | Passed |
 | Restore built-in script after failure | Passed |
-| Tizen 5.0 package update scenario | 22/22 passed |
-| Tizen 5.5 package update scenario | 22/22 passed |
+| Tizen 5.0 package (Tizen 5.0 and under) update scenario | 22/22 passed |
+| Tizen 5.5 package (Tizen 5.5 and above) update scenario | 22/22 passed |
 | Full application test suite | 527/527 passed |
 
 **Testing note:** These results are from simulator testing. The self-updating mechanism has not yet been verified on a physical Samsung TV.
@@ -472,7 +478,7 @@ To support speeds above that limit, UltimatiumTube uses additional video-seeking
 - **Version:** 1.16.0
 - **Self-updating:** Introduced
 - **Maximum playback speed:** 20×
-- **Platforms:** Samsung Tizen 5.0 and 5.5
+- **Platforms:** Samsung TVs on Tizen 3.0 and newer (the Tizen 5.0 package for Tizen 5.0 and under, the Tizen 5.5 package for Tizen 5.5 and above), and Android TV
 - **Source changes:** Merged into [`main`](https://github.com/AdvaithAvinash/UltimatiumTube/pull/37)
 - **Release status:** No GitHub release was created for this version at the time of documentation.
 

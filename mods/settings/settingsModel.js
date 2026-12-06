@@ -491,6 +491,8 @@ const GROUPS = [
         'Skip between videos in a playlist from the control row', CONTROLS),
       Switch('enableMPButton', 'Mini player', 'Shrink the video and keep browsing',
         CONTROLS),
+      Switch('enableViewAsButton', 'View as',
+        'Watch the video, listen with the song\u2019s art alone, or sing along with its lyrics', CONTROLS),
       Switch('enableSuperThanksButton', 'Super Thanks',
         'YouTube\u2019s button for paying the uploader', MONEY),
       Switch('enableAIAskButton', 'Ask',
@@ -504,6 +506,9 @@ const GROUPS = [
       Switch('hideShoppingAction', 'Shopping action',
         'The QR-code merchandise card laid over the picture partway through a video',
         MONEY, false),
+      Switch('clearPlayerTitle', 'Clear title and time over the video',
+        'The title, the line under it and the time stand on the picture with no black box behind them; '
+        + 'the buttons keep theirs', SCREEN),
       Switch('enableHideEndScreenCards', 'End screen cards',
         'The tiles the uploader lays over the last seconds of a video', SCREEN, false),
       Switch('enablePaidPromotionOverlay', 'Paid promotion notice',

@@ -11,13 +11,13 @@
 var YOUTUBE = 'https://www.youtube.com/tv';
 var SERVICE = 'http://127.0.0.1:8189';
 var RETRY_AFTER = 5000;
-var WATCH_EVERY = 1500;
+var WATCH_EVERY = 750;
 
 var KEYS = ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind',
     'MediaTrackPrevious', 'MediaTrackNext', 'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue',
     'Exit', 'Info', 'Caption', 'Search', 'Guide'];
 
-var loader = { app: null, script: null, hash: '/', tries: 0, writing: false, written: false, writtenAt: 0, windows: 0,
+var loader = { app: null, script: null, hash: '/', search: '', awaySince: 0, tries: 0, writing: false, written: false, writtenAt: 0, windows: 0,
     bundled: null, build: { version: '0', flavor: 'modern' }, flavour: 'browser', loads: 0, serviceDown: false, woke: '', using: 'bundled', version: '0' };
 
 // Self-updating, as youtube-dummy keeps TizenTube's script current: UltimatiumTube's script is
@@ -129,7 +129,7 @@ var POLYFILLS = 'if (!Object.values) Object.values = function (o) { return Objec
 
 function prelude(hash) {
     return POLYFILLS
-        + 'history.replaceState({}, "", ' + JSON.stringify(YOUTUBE + '#' + hash) + ');'
+        + 'history.replaceState({}, "", ' + JSON.stringify(YOUTUBE + (loader.search || '') + '#' + hash) + ');'
         + 'window.__tubeHost = "wrt";'
         + 'window.__tubeFlavour = ' + JSON.stringify(loader.flavour) + ';'
         + 'window.__tubeFirstLoad = ' + (loader.loads === 1 ? 'true' : 'false') + ';'
@@ -357,14 +357,15 @@ function load() {
         loader.writing = false;
         loader.written = true;
         loader.writtenAt = Date.now();
+        // What YouTube's own address carried (after a sign-in, say) is read once, by the page it was for.
+        loader.search = '';
         say('UltimatiumTube', 'YouTube is open');
         return undefined;
     });
 }
 
 // YouTube that loads a page of its own again (a sign-in, a reload) leaves our script behind: that
-// page does not carry the mark our first script sets, and is written again. A window YouTube closed
-// is the app being left.
+// page does not carry the mark our first script sets. A window YouTube closed is the app being left.
 function ours(app) {
     try {
         return app.__tubeHost === 'wrt';
@@ -373,6 +374,35 @@ function ours(app) {
     }
 }
 
+// Where a window YouTube sent somewhere is now, when the engine lets this page see it.
+var ADDRESS = /^https?:\/\/([^\/?#:]+)[^?#]*(\?[^#]*)?(#.*)?$/i;
+
+function whereIs(app) {
+    var href = '';
+    try {
+        href = String(app.location.href || '');
+    } catch (error) {
+        return null;
+    }
+    var parts = ADDRESS.exec(href);
+    if (!parts) return null;
+    var host = parts[1].toLowerCase();
+    return {
+        youtube: host === 'youtube.com' || /\.youtube\.com$/.test(host),
+        search: parts[2] && parts[2].length > 1 && parts[2].length < 4096 ? parts[2] : '',
+        hash: (parts[3] || '').replace(/^#/, '')
+    };
+}
+
+// A page of another site YouTube opened in its window (Google's own sign-in, say) is left to finish
+// for this long before YouTube is brought back.
+var AWAY_FOR = 10 * 60 * 1000;
+
+// YouTube's page that loaded itself afresh is never written over in place: that window now belongs to
+// www.youtube.com, whose storage is not the app's (where YouTube keeps the sign-in it just made, and
+// UltimatiumTube its settings), and an older engine lets the page be written there all the same, signed
+// out. YouTube is written into a fresh window of the app instead, at the address YouTube went to: what
+// that address carries after a sign-in is read by YouTube as it starts.
 function watch() {
     var app = loader.app;
     if (!app || loader.writing || !loader.written) return;
@@ -382,10 +412,19 @@ function watch() {
         return;
     }
 
-    if (!ours(app)) {
-        loader.written = false;
-        load();
+    if (ours(app)) {
+        loader.awaySince = 0;
+        return;
     }
+
+    var landed = whereIs(app);
+    if (landed && !landed.youtube) {
+        if (!loader.awaySince) loader.awaySince = Date.now();
+        if (Date.now() - loader.awaySince < AWAY_FOR) return;
+    }
+    loader.awaySince = 0;
+    loader.search = landed && landed.youtube ? landed.search : '';
+    reopen(landed && landed.youtube && landed.hash ? landed.hash : loader.hash);
 }
 
 window.addEventListener('message', function (event) {

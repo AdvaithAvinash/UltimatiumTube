@@ -13,7 +13,7 @@ global.document = {
     addEventListener: () => undefined
 };
 
-const { watching } = await import('../../mods/theme/index.js');
+const { watching, themeCss } = await import('../../mods/theme/index.js');
 const video = (playing, width) => ({ paused: !playing, getBoundingClientRect: () => ({ width, height: width * 9 / 16 }) });
 
 check('on the home, with nothing playing, the wallpaper may show', () => assert.strictEqual(watching(), false));
@@ -31,6 +31,19 @@ check('a small preview on the home, or a paused video: it stays', () => {
 check('no style of ours overrides YouTube’s watch screen (its shade, its progress bar, its Shorts tiles)', () => {
     const css = readFileSync(new URL('../../mods/shell/ui.css', import.meta.url), 'utf8');
     ['WatchDefault', 'idomkey="shadow"', 'ProgressBar', 'TileHeaderRendererShorts'].forEach((name) => assert.ok(css.indexOf(name) === -1, name));
+});
+
+const reading = (values) => (key) => values[key];
+check('the title, the line under it and the time stand on the picture, with no black box behind them (#49)', () => {
+    const css = themeCss(reading({ clearPlayerTitle: true, uiMode: 'ultimatiumtube' }));
+    assert.ok(/ytlr-video-title-tray, ytlr-video-title-tray \*, ytlr-time-counter, ytlr-time-counter \* \{ background-color: transparent !important;/.test(css));
+    assert.ok(/text-shadow/.test(css.split('ytlr-video-title-tray, ytlr-time-counter ')[1] || ''));
+    assert.ok(!/ytlr-button|yt-button-container|ytlr-player-actions/.test(css), 'the buttons keep their background');
+    assert.ok(/ytlr-video-title-tray/.test(themeCss(reading({ uiMode: 'smarttube' }))), 'on unless switched off');
+});
+check('switched off, or in YT Dummy (YouTube untouched), YouTube’s own boxes stay', () => {
+    assert.ok(!/ytlr-video-title-tray/.test(themeCss(reading({ clearPlayerTitle: false, uiMode: 'ultimatiumtube' }))));
+    assert.ok(!/ytlr-video-title-tray/.test(themeCss(reading({ clearPlayerTitle: true, uiMode: 'stock' }))));
 });
 
 finish();

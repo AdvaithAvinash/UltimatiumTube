@@ -408,3 +408,21 @@ Two build-time gates, one per side.
   Shorts tiles' header); what is left styles only the panels and buttons UltimatiumTube adds. The
   wallpaper or background colour steps aside not only on `#/watch` but also for the Shorts player and
   any video playing full screen (both keep the home's `#/`), looked at every second.
+- **Sign-in on Tizen 5.0 and older (1.19.0):** after a sign-in YouTube navigates its window to
+  `https://www.youtube.com/tv`. Up to 1.18 the loader wrote YouTube back over that navigated page, which
+  then belonged to www.youtube.com, not the widget: its storage was not the app's, so the account the
+  sign-in had just stored was not there and older engines answered "Something went wrong". `watch()` in
+  `app/loader.js` now always reopens YouTube in a fresh window of the app's own (`reopen()`), carries the
+  navigated page's query string over (`loader.search`, read once) and its hash, looks every 750 ms, and
+  waits up to ten minutes while the window is on a page that is not YouTube's (Google's own sign-in).
+- **Clear title over the video (1.19.0, #49):** `clearPlayerTitle` (on, off in YT Dummy) makes
+  `ytlr-video-title-tray` and `ytlr-time-counter` transparent with a text shadow; the buttons keep their
+  backgrounds (`mods/theme/index.js`).
+- **View as (1.19.0, #46):** `mods/viewAs/` adds a "View as" button to the player's settings row
+  (`enableViewAsButton`, off in YT Dummy) with Video, Audio only and Lyrics. Audio and Lyrics lay a box of
+  ours inside YouTube's player element after the video, so the player's own controls stay over it.
+  Lyrics come from LRCLIB's search (straight from the TV, or through the service's `/__tube/fetch`
+  where the TV cannot reach it), the artist and song worked out from the title and channel
+  (`lyrics.js`), timed lines drawn by `video.currentTime`; YouTube Music's own Lyrics tab (WEB_REMIX
+  `next`, then `browse` of its `MPLY` id) when LRCLIB has none. Leaving the watch screen goes back to
+  Video.

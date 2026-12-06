@@ -23,6 +23,7 @@ import { start as startNotice } from './notice/index.js';
 import { start as startUiMode } from './uiMode/index.js';
 import { start as startSmartTube } from './smartTube/index.js';
 import { start as startAdvertSkipper } from './adblock/skipper.js';
+import { start as startViewAs } from './viewAs/index.js';
 
 import './feed/index.js';
 import './adblock/index.js';
@@ -76,6 +77,7 @@ register('startup notice', 'ui', startNotice);
 register('interface mode', 'ui', startUiMode);
 register('smarttube ui', 'ui', startSmartTube);
 register('advert skipper', 'ui', startAdvertSkipper);
+register('view as', 'ui', startViewAs);
 
 // Taking over JSON.parse seals registration.
 register('json', 'intercept', interceptJson);

@@ -16,6 +16,7 @@ import {
 } from '../collections/index.js';
 import { EXIT_CONFIRMED, interpretExit, leaveConfirmed, leaveOrAsk } from '../exitConfirm/index.js';
 import { wallpaperOffNow } from '../theme/index.js';
+import { openViewAs, setViewAs } from '../viewAs/index.js';
 import { rememberSpeedForChannel, setSpeed } from '../player/speed.js';
 
 
@@ -45,6 +46,10 @@ const ACTIONS = {
     CYCLE_VIDEO_FIT: () => cycleFit(),
 
     SET_VIDEO_FIT: (parameters) => setFit(parameters),
+
+    OPEN_VIEW_AS: () => openViewAs(),
+
+    SET_VIEW_AS: (parameters) => setViewAs(parameters),
 
     SET_PLAYER_SPEED: (parameters) => {
         const video = document.querySelector('video');

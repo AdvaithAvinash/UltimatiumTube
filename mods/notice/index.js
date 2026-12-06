@@ -17,6 +17,9 @@ const WELCOME = [
 ];
 
 const WHATS_NEW = [
+    ['Sign-in on older TVs', 'Signing in works again on Tizen 5.0 and older: once the code is confirmed on the phone, YouTube opens signed in, not \u201cSomething went wrong\u201d'],
+    ['View as: Video, Audio or Lyrics', 'A View as button in the player, for everyone: the song\u2019s art alone, or its lyrics line by line to sing along'],
+    ['Clear title over the video', 'The title and the time stand on the picture again, with no black box behind them; the buttons keep theirs'],
     ['Playback as in YouTube\u2019s app', 'No old style tweaks over the video (the dimming shade is gone), and no wallpaper around a playing video or Short'],
     ['Ads, again', 'Ads YouTube now cuts into the video itself are muted, sped through and skipped; answers read another way are cleaned too'],
     ['Wallpapers', 'Come from the app itself, so they show without the app\u2019s service'],

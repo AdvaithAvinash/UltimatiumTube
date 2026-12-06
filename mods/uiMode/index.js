@@ -46,7 +46,7 @@ const PRESETS = {
         enableChapterSkips: false, autoSkipIntros: false,
         enableDeArrow: false, enableDeArrowThumbnails: false, enableReturnDislike: false, enableHqThumbnails: false,
         rememberPlaybackSpeed: false, rememberChannelSpeed: false, enableSmartResume: false, defaultPlaybackSpeed: 1,
-        enablePreviousNextButtons: false, enableMPButton: false,
+        enablePreviousNextButtons: false, enableMPButton: false, enableViewAsButton: false,
         enableHideEndScreenCards: false, enableYouThereRenderer: true, enablePaidPromotionOverlay: true,
         enableSigninReminder: true, hideShoppingAction: false, enableSuperThanksButton: true, enableAIAskButton: true,
         enableSmartSearch: false, confirmExit: false, videoFit: 'original',
@@ -55,7 +55,7 @@ const PRESETS = {
         enableWhoIsWatchingMenu: true, permanentlyEnableWhoIsWatchingMenu: false, enableWhosWatchingMenuOnAppExit: false,
         keyRed: 'none', keyRedHold: 'none', keyGreen: 'none', keyGreenHold: 'none',
         keyYellow: 'none', keyYellowHold: 'none', keyBlue: 'none', keyBlueHold: 'none',
-        disabledSidebarContents: [], enableShorts: true, customCss: ''
+        disabledSidebarContents: [], enableShorts: true, customCss: '', clearPlayerTitle: false
     }
 };
 

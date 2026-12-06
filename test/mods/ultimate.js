@@ -172,7 +172,8 @@ check('a theme sets the wallpaper and the colours together', () => {
 const reading = (settings) => (key) => (key in settings ? settings[key] : configDefaults()[key]);
 
 check('the stylesheet of the stock look holds the glow of the Ultimate rows, and nothing else', () => {
-    const css = themeCss(reading({}));
+    // The clear title over the video (#49) is a rule of its own, tested in playbackLook.js.
+    const css = themeCss(reading({ clearPlayerTitle: false }));
 
     assert.ok(css.indexOf('.tube-ultimate') !== -1);
     assert.ok(css.indexOf('background') === -1 && css.indexOf('font-family') === -1, css);

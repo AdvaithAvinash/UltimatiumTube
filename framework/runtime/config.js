@@ -146,6 +146,7 @@ const defaultConfig = {
 
   hideShoppingAction: false,
   enableHideEndScreenCards: false,
+  clearPlayerTitle: true,
   enablePaidPromotionOverlay: true,
   enableUpNextCard: true,
   enableYouThereRenderer: true,
@@ -160,6 +161,7 @@ const defaultConfig = {
 
   enablePreviousNextButtons: false,
   enableMPButton: true,
+  enableViewAsButton: true,
   enableSuperThanksButton: true,
   enableAIAskButton: true,
 

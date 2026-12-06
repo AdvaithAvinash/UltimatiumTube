@@ -98,7 +98,7 @@ const TIZEN = `(() => {
     ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy', 'ALL_PROXY', 'all_proxy'].forEach((name) => delete env[name]);
     const browser = await chromium.launch({
         env,
-        args: ['--host-resolver-rules=MAP www.youtube.com 127.0.0.1, MAP raw.githubusercontent.com 127.0.0.1, MAP cdn.jsdelivr.net 127.0.0.1', '--ignore-certificate-errors', '--disable-web-security',
+        args: ['--host-resolver-rules=MAP www.youtube.com 127.0.0.1, MAP raw.githubusercontent.com 127.0.0.1, MAP cdn.jsdelivr.net 127.0.0.1, MAP accounts.google.com 127.0.0.1', '--ignore-certificate-errors', '--disable-web-security',
             '--allow-file-access-from-files', '--disable-popup-blocking', '--no-proxy-server',
             '--disable-features=IsolateOrigins,site-per-process,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights']
     });
@@ -142,21 +142,38 @@ const TIZEN = `(() => {
     const keysSeen = await loaderPage.evaluate(() => window.__tubeKeys);
     check('the remote\'s media and colour keys are asked for', ['MediaPlayPause', 'ColorF0Red', 'ColorF3Blue'].every((k) => keysSeen.indexOf(k) !== -1), JSON.stringify(keysSeen));
 
-    // YouTube writes a page of its own (a sign-in, a reload): our script is gone, and it is written again.
-    // YouTube loads a page of its own (after a sign-in, say): our script is not in it.
-    await app.goto('https://www.youtube.com/tv?signed=in').catch(() => undefined);
     const ourWindow = async () => {
         const pages = context.pages().filter((p) => p !== loaderPage && !p.isClosed());
         const marks = await Promise.all(pages.map((p) => p.evaluate(() => window.__tubeHost === 'wrt'
             && /stand-in youtube tv/.test(document.body.innerText)).catch(() => false)));
         return pages[marks.indexOf(true)] || null;
     };
+
+    await loaderPage.evaluate(() => localStorage.setItem('tube.probe', 'the app\u2019s storage'));
+
+    // YouTube loads a page of its own (after a sign-in, say): our script is not in it.
+    await app.goto('https://www.youtube.com/tv?signed=in&code=4/abc#/browse?c=FEtopics').catch(() => undefined);
     check('a page YouTube loaded by itself is caught and YouTube is written again, with our script', await until(async () => !!(await ourWindow()), 15000));
+    const after = await ourWindow();
+    check('in a fresh window of the app, never over YouTube\u2019s own page: the app\u2019s storage, where the sign-in is kept',
+        !!after && (await after.evaluate(() => localStorage.getItem('tube.probe'))) === 'the app\u2019s storage',
+        after ? await after.evaluate(() => origin + ' ' + localStorage.getItem('tube.probe')) : 'none');
     await sleep(4000);
     const writes = youtube.asked.filter((url) => url.split('?')[0] === '/tv').length;
     await sleep(4000);
     check('and only once: nothing is written over and over', youtube.asked.filter((url) => url.split('?')[0] === '/tv').length === writes,
         `${youtube.asked.length} asks`);
+    // Where YouTube's window went, when the TV's engine lets the app see it (desktop Chromium does not):
+    // another site is left to finish, and what YouTube's own address carried is handed to YouTube.
+    const seenAt = await loaderPage.evaluate(() => [whereIs({ location: { href: 'https://www.youtube.com/tv?oxrt=1&code=4/abc#/browse' } }),
+        whereIs({ location: { href: 'https://accounts.google.com/o/oauth2/auth?x=1' } }), whereIs({ get location() { throw new Error('cross-origin'); } })]);
+    check('the loader tells YouTube\u2019s own pages from another site\u2019s, and reads what the address carries',
+        seenAt[0].youtube && seenAt[0].search === '?oxrt=1&code=4/abc' && seenAt[0].hash === '/browse' && !seenAt[1].youtube && seenAt[2] === null,
+        JSON.stringify(seenAt));
+    await loaderPage.evaluate(() => { loader.search = '?oxrt=1&code=4/abc'; reopen('/browse'); });
+    const carried = await until(async () => { const w = await ourWindow(); return !!w && /\?oxrt=1&code=4\/abc#\/browse$/.test(await w.evaluate(() => window.__ytHeadRan)); }, 15000);
+    check('and YouTube\u2019s own scripts read it, once, as the page starts (what a sign-in hands back)', carried
+        && (await loaderPage.evaluate(() => loader.search)) === '');
     const shown = await ourWindow();
 
     const before = errors.length;

@@ -58,7 +58,7 @@ const dressed = () => response().transportControls.transportControlsRenderer;
 check('the mini player goes in before playback settings', () => {
     withConfig({ enableMPButton: true }, () => {
         const types = typesIn(dressed(), 'settingActions');
-        assert.deepStrictEqual(types, ['CAPTIONS', 'PIP', 'PIP', 'PLAYBACK_SETTINGS', 'QUALITY', 'SPEED_BUTTON']);
+        assert.deepStrictEqual(types, ['CAPTIONS', 'PIP', 'PIP', 'PIP', 'PLAYBACK_SETTINGS', 'QUALITY', 'SPEED_BUTTON']);
     });
 });
 
@@ -78,6 +78,28 @@ check('the mini player and the video fit button are never added twice', () => {
         const twice = JSON.parse(JSON.stringify(once)).transportControls.transportControlsRenderer;
         assert.strictEqual(texts(twice).filter((t) => t === 'Mini Player').length, 1);
         assert.strictEqual(texts(twice).filter((t) => t === 'Video fit').length, 1);
+    });
+});
+
+check('View as sits in the row, before playback settings, and opens its choice (#46)', () => {
+    withConfig({ enableViewAsButton: true }, () => {
+        const controls = dressed();
+        const at = texts(controls).indexOf('View as');
+        assert.ok(at !== -1, 'no View as button');
+        const entry = controls.settingActions.filter((a) => a.button.buttonRenderer.text
+            && a.button.buttonRenderer.text.runs[0].text === 'View as')[0];
+        assert.strictEqual(entry.button.buttonRenderer.command.customAction.action, 'OPEN_VIEW_AS');
+        const types = typesIn(controls, 'settingActions');
+        assert.ok(controls.settingActions.indexOf(entry) < types.indexOf('PLAYBACK_SETTINGS'));
+        const twice = JSON.parse(JSON.stringify({ transportControls: { transportControlsRenderer: controls } }))
+            .transportControls.transportControlsRenderer;
+        assert.strictEqual(texts(twice).filter((t) => t === 'View as').length, 1);
+    });
+});
+
+check('and is left out when it is turned off', () => {
+    withConfig({ enableViewAsButton: false }, () => {
+        assert.strictEqual(texts(dressed()).indexOf('View as'), -1);
     });
 });
 

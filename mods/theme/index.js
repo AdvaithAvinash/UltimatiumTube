@@ -159,13 +159,22 @@ const glow = (accent) => {
         + `@keyframes tubeGlow { 0% { text-shadow: ${rest}; } 50% { text-shadow: ${peak}; } 100% { text-shadow: ${rest}; } }\n`;
 };
 
-// The stylesheet: the glow, the font and the viewer's own rules. The backdrop is not in it.
+// Over a playing video, the title, the line under it and the time stand on the picture as text, with no
+// black box behind each (the player's buttons keep theirs): a shadow under the letters keeps them legible.
+const CLEAR_TITLE = 'ytlr-video-title-tray, ytlr-video-title-tray *, ytlr-time-counter, ytlr-time-counter * '
+    + '{ background-color: transparent !important; background-image: none !important; box-shadow: none !important; }\n'
+    + 'ytlr-video-title-tray, ytlr-time-counter '
+    + '{ text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(0, 0, 0, 0.6) !important; }';
+
+// The stylesheet: the glow, the font, the player's title and the viewer's own rules. The backdrop is
+// not in it.
 const themeCss = (read) => {
     const accent = ACCENTS[read('themeAccent')] || ACCENTS.blue;
     const font = FONTS[read('themeFont')];
     const parts = [glow(accent)];
 
     if (font) parts.push(`#container, #container * { font-family: ${font} !important; }`);
+    if (read('clearPlayerTitle') !== false && read('uiMode') !== 'stock') parts.push(CLEAR_TITLE);
 
     const own = String(read('customCss') || '');
     if (own.trim()) parts.push(own);
@@ -366,7 +375,7 @@ const applySheet = () => {
 };
 
 const THEME_KEYS = ['themeWallpaperOn', 'themeWallpaper', 'themeWallpaperUrl', 'themeDim', 'themeBackground',
-    'themeAccent', 'themeFont', 'customCss'];
+    'themeAccent', 'themeFont', 'customCss', 'clearPlayerTitle'];
 
 const BACKDROP_KEYS = ['themeWallpaperOn', 'themeWallpaper', 'themeWallpaperUrl', 'themeDim', 'themeBackground', 'themeShuffle'];
 

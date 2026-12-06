@@ -29,7 +29,8 @@ with YouTube's own TV interface left as it is.
   browser). The app runs in the TV's web browser, the way youtube-dummy does, and cannot say it is
   anything else, so in UltimatiumTube and SmartTube UI the app's small service on the TV asks YouTube
   for the page as Samsung's YouTube app does. Nothing waits on it: if the service does not answer within
-  a few seconds, YouTube is loaded directly. There is no Cobalt container and no "host" to fail.
+  a few seconds, YouTube is loaded directly. On Tizen 5.5 and above there is no Cobalt container and no
+  "host" to fail; on Tizen 5.0 and under the app runs in Samsung's own YouTube engine, where signing in works.
 - **Like YouTube's own TV app, in every mode.** Full animations, Shorts in their own player, search
   suggestions without the wait and a remote that answers at once, even where YouTube serves the browser's
   page. *Full animations* can be switched off under Navigation for a slow TV.
@@ -37,7 +38,8 @@ with YouTube's own TV interface left as it is.
   its newest version from this repository on GitHub while you watch, and the next time the app opens it
   runs it: no reinstall for each release. A version that fails to start is dropped and the one installed
   runs again. *Automatic updates* is under Ultimate Dev Options. (A new install file is still needed when
-  the app's own package changes; the app says so in What's new.)
+  the app's own package changes; the app says so in What's new. The Tizen 5.0 and under package runs in
+  Samsung's YouTube engine instead and does not update itself: install each new version.)
 - **SmartTube UI.** A home screen of UltimatiumTube's own in the manner of SmartTube on Android TV, with
   UltimatiumTube's name and mark where SmartTube's would be: a side menu (Home, Subscriptions, Library,
   History, Music, Gaming, News, Sports, Live, Podcasts, Movies & TV, Search, Stremio & Grayjay, Classic
@@ -164,8 +166,16 @@ Pick the file from the [releases](https://github.com/AdvaithAvinash/UltimatiumTu
 | File | For |
 | --- | --- |
 | `UltimatiumTubetizen5.5.wgt` | Samsung TVs on **Tizen 5.5 and above** (2020 and later, including Tizen 6, 7, 8 and 9) |
-| `UltimatiumTubetizen5.0.wgt` | Samsung TVs on **Tizen 5 and under** (Tizen 3.0 to 5.0, 2017 to 2019). Its script is written for those TVs' older web engine |
+| `UltimatiumTubetizen5.0.wgt` | Samsung TVs on **Tizen 5 and under** (Tizen 3.0 to 5.0, 2017 to 2019). It runs YouTube inside Samsung's own YouTube engine, as 1.14 and 1.15 did, so signing in works (with your phone or with your remote) |
 | `UltimatiumTube.apk` | Android TV, Google TV, Fire TV, or an Android phone or tablet |
+
+**Tizen 5.0 and under, from 1.19.1:** the `UltimatiumTubetizen5.0.wgt` package runs YouTube inside the
+engine of Samsung's own YouTube app (Cobalt), the way 1.14 and 1.15 did, with UltimatiumTube put on it by
+the app's own service. On those TVs, signing in failed in the TV's web browser ("Something went wrong"
+after the code was confirmed); inside Samsung's YouTube engine it works, and *Sign in with your remote* is
+offered again beside *Sign in with your phone*. That package does not update itself: install the new
+`.wgt` for each version. On a TV that does not hand the app over to that engine, it loads YouTube in the
+TV's web browser instead, as before.
 
 Not sure of your version? On the TV: Settings > Support > About This TV. A 2020 or later TV is Tizen 5.5
 or above; 2017 to 2019 is Tizen 3 to 5.
@@ -449,6 +459,8 @@ The self-updater supports changes to:
 Changes to the installed application itself, including permissions or the components responsible for launching YouTube, still require a new WGT installation.
 
 **Important:** Users must install version **1.16.0 or newer** manually once to receive self-updating functionality. Older versions do not contain the updater.
+
+**Tizen 5.0 and under:** from 1.19.1 the `UltimatiumTubetizen5.0.wgt` package runs inside Samsung's own YouTube engine, where signing in works, and does not update itself. Install each new version of that package.
 
 ---
 

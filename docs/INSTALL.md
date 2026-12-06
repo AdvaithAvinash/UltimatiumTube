@@ -49,6 +49,10 @@ TV > install the `.wgt`; or `tizen install -n UltimatiumTubetizen5.5.wgt -t <you
 in the names are the two packages, not the only versions supported: the 5.0 package is for Tizen 5.0 and
 every version under it, the 5.5 package for Tizen 5.5 and every version above it.
 
+From 1.19.1 the 5.0 package runs YouTube inside Samsung's own YouTube engine, as 1.14 and 1.15 did, so
+signing in works there (with your phone or your remote). It does not update itself: install the new
+`.wgt` for each version.
+
 ### First start
 
 The app shows *Loading YouTube...*, then YouTube's home screen with a welcome panel that asks which

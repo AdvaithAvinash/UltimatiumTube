@@ -49,17 +49,31 @@ const commentFailures = (config) => (config.match(/<!--[\s\S]*?-->/g) || [])
     .map((comment) => `a comment in config.xml carries a double hyphen, which no XML parser accepts: `
         + `${comment.replace(/\s+/g, ' ').slice(0, 60)}…`);
 
+// Tizen 5.0 and older (required_version 3.0) run in Samsung's YouTube engine, as 1.14 and 1.15 did,
+// since those TVs cannot sign in in their web engine; the page comes from the service.
+const isLegacy = (config) => /required_version="3\.0"/.test(config);
+
+const containerFailures = (config, ports) => [].concat(
+    unless(/metadata\/pkgid"\s+value="com\.samsung\.tv\.cobalt"/.test(config), 'the 5.0 widget claims no Cobalt package'),
+    unless(/metadata\/nativeID"\s+value="com\.samsung\.tv\.cobalt-yt"/.test(config), 'the 5.0 widget names no Cobalt app'),
+    unless(new RegExp(`native\\.userdata"\\s+value="--base_url=http://127\\.0\\.0\\.2:${ports.proxy}/tv `).test(config),
+        `the 5.0 widget does not load its page from the service on port ${ports.proxy}`),
+    unless(/--dial_name=\S+ --use_eden/.test(config), 'the 5.0 widget dropped --dial_name or --use_eden, without which the container never shows'),
+    unless(!/--proxy=|force\.loadDefaultURI/.test(config), 'the 5.0 widget carries the web engine\'s or a proxy\'s settings')
+);
+
 const manifestFailures = (config, ports) => [].concat(
     commentFailures(config),
     // YouTube runs in the TV's own engine, loaded by index.html: a claimed container slot would start
-    // Cobalt instead, and the app would depend on its service answering again.
-    unless(!/nativeID|native\.userdata/.test(config), 'config.xml claims a Cobalt container slot again'),
+    // Cobalt instead, and the app would depend on its service answering again. Not so the 5.0 widget.
+    isLegacy(config) ? containerFailures(config, ports) : [],
+    unless(isLegacy(config) || !/nativeID|native\.userdata/.test(config), 'config.xml claims a Cobalt container slot again'),
     unless(/<content src="index\.html"\/>/.test(config), 'config.xml does not open the loader'),
     unless(/multitasking\.support"\s+value="true"/.test(config),
         'multitasking.support is not true, so the app is killed on focus loss rather than hidden'),
     unless(!/use\.game\.mode"\s+value="true"/.test(config),
         'use.game.mode is on, which leaves the video element at networkState 0'),
-    unless(!/--proxy=|--base_url=/.test(config), 'config.xml carries Cobalt switches')
+    unless(isLegacy(config) || !/--proxy=|--base_url=/.test(config), 'config.xml carries Cobalt switches')
 );
 
 const audit = async (widget) => {

@@ -17,6 +17,7 @@ const WELCOME = [
 ];
 
 const WHATS_NEW = [
+    ['Steadier start', 'The app waits longer for its service on a TV just switched on, and the service keeps YouTube\u2019s page for when YouTube is slow: far fewer \u201cservice did not start\u201d notices'],
     ['Sign-in on Tizen 5.0 and older, again', 'The Tizen 5.0 package runs in Samsung\u2019s own YouTube engine again, as 1.14 and 1.15 did: sign in with your phone or your remote'],
     ['View as: Video, Audio or Lyrics', 'A View as button in the player, for everyone: the song\u2019s art alone, or its lyrics line by line to sing along'],
     ['Clear title over the video', 'The title and the time stand on the picture again, with no black box behind them; the buttons keep theirs'],
@@ -190,20 +191,31 @@ const heardUpdate = (event) => {
     showToast('UltimatiumTube updated', `Version ${data.version} is ready. It starts the next time you open the app`);
 };
 
-// The app's loader could not get the page Samsung's own YouTube app gets, because the app's service
-// did not start: YouTube's browser page is on, and the viewer is told why and what brings it back.
+// The app's loader could not get the page Samsung's own YouTube app gets: YouTube's browser page is on,
+// and the viewer is told why. Either the app's service did not start, or it is running and YouTube did
+// not give it the page in time; both are tried again the next time YouTube loads.
 const SERVICE_DOWN = 'service notice';
 const tellServiceDown = () => showToast('UltimatiumTube\u2019s service did not start',
-    'YouTube\u2019s browser version is on (Shorts and search like a browser). Switch the TV off and on with the power button');
+    'YouTube\u2019s browser version is on for now. It is tried again the next time YouTube loads; '
+    + 'switching the TV off and on with the power button also starts it');
+const tellPageMissed = () => showToast('YouTube was slow to answer',
+    'YouTube\u2019s browser version is on for now (Shorts and search like a browser). It is tried again the next time YouTube loads');
+
+const whyBrowser = () => {
+    if (window.__tubeServiceDown === true) return tellServiceDown;
+    if (window.__tubePageMissed === true) return tellPageMissed;
+    return null;
+};
 
 const start = () => {
     if (window.addEventListener) window.addEventListener('message', heardUpdate);
     onKey('glass panel', ALL_KEYS, keys);
-    if (window.__tubeServiceDown === true && window.__tubeFirstLoad !== false) {
+    const tell = whyBrowser();
+    if (tell && window.__tubeFirstLoad !== false) {
         every(SERVICE_DOWN, 1500, () => {
             if (!findResolver()) return;
             stop(SERVICE_DOWN);
-            setTimeout(tellServiceDown, 6000);
+            setTimeout(tell, 6000);
         });
     }
     if (!firstPanel()) return;

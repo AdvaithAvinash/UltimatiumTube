@@ -43,6 +43,7 @@ interface Window {
     __tubeFlavour?: string;
     __tubeFirstLoad?: boolean;
     __tubeServiceDown?: boolean;
+    __tubePageMissed?: boolean;
 
     /** Ours. */
     queuedVideos: QueuedVideos;

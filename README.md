@@ -28,8 +28,10 @@ with YouTube's own TV interface left as it is.
   gets the full one, a TV's web browser a cut-down one (Shorts as ordinary videos, search like a
   browser). The app runs in the TV's web browser, the way youtube-dummy does, and cannot say it is
   anything else, so in UltimatiumTube and SmartTube UI the app's small service on the TV asks YouTube
-  for the page as Samsung's YouTube app does. Nothing waits on it: if the service does not answer within
-  a few seconds, YouTube is loaded directly. On Tizen 5.5 and above there is no Cobalt container and no
+  for the page as Samsung's YouTube app does. As the app opens it starts the service and waits for it (up
+  to 20 seconds on a TV that has just been switched on); the service keeps the last page YouTube gave it
+  and hands that on when YouTube is slow. If neither works, YouTube is loaded directly, a notice says
+  which of the two it was, and the service is tried again the next time YouTube loads. On Tizen 5.5 and above there is no Cobalt container and no
   "host" to fail; on Tizen 5.0 and under the app runs in Samsung's own YouTube engine, where signing in works.
 - **Like YouTube's own TV app, in every mode.** Full animations, Shorts in their own player, search
   suggestions without the wait and a remote that answers at once, even where YouTube serves the browser's

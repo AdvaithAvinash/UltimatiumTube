@@ -28,27 +28,79 @@ const get = () => {
 
 const looksRight = (text) => /<html/i.test(text) && /ytcfg|INNERTUBE_CONTEXT|kabuki/.test(text);
 
+// The last page YouTube gave, handed on when YouTube is slow or failing, so a TV whose YouTube answers
+// late still gets the full app and not the browser's page. Kept for half an hour; a fresh one replaces
+// it whenever YouTube answers, and one ask at a time goes to YouTube however many wait on it.
+const KEPT_FOR = 30 * 60 * 1000;
+const waitFor = () => Number(process.env.TUBE_TV_PAGE_WAIT) || 6000;
+const kept = { page: null, at: 0, asking: null };
+
+const keptPage = () => (kept.page && Date.now() - kept.at < KEPT_FOR ? kept.page : null);
+
+const headersFor = (language) => ({
+    'user-agent': APP_AGENT,
+    accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'accept-language': String(language || 'en-US,en;q=0.9').slice(0, 200),
+    'accept-encoding': 'gzip, deflate'
+});
+
+const askYouTube = (language) => {
+    if (kept.asking) return kept.asking;
+
+    const asking = send(pageUrl(), get(), headersFor(language))
+        .then((response) => response.text().then((text) => ({ status: response.status, text })))
+        .then((answer) => {
+            if (answer.status !== 200 || !looksRight(answer.text)) throw new Error(`YouTube answered ${answer.status}`);
+            kept.page = answer.text;
+            kept.at = Date.now();
+            return answer.text;
+        });
+
+    kept.asking = asking.then((text) => { kept.asking = null; return text; }, (error) => { kept.asking = null; throw error; });
+    return kept.asking;
+};
+
+// Asked once soon after the service starts, so the first opening of the app has a page waiting; again
+// a little later if YouTube could not be reached yet (a TV just switched on may have no network).
+const warm = (after) => setTimeout(() => {
+    askYouTube().catch(() => {
+        if (after < 60000) warm(after * 4);
+    });
+}, after);
+
 const attach = (app) => app.get(ROUTE, (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Cache-Control', 'no-store');
 
-    const headers = {
-        'user-agent': APP_AGENT,
-        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'accept-language': String(req.get('accept-language') || 'en-US,en;q=0.9').slice(0, 200),
-        'accept-encoding': 'gzip, deflate'
+    const answered = { done: false };
+    const answer = (status, type, body, kind) => {
+        if (answered.done) return;
+        answered.done = true;
+        if (kind) res.set('X-Tube-Page', kind);
+        res.status(status).type(type).send(body);
+    };
+    const handKept = () => {
+        const page = keptPage();
+        if (page) answer(200, 'text/html', page, 'kept');
+        return !!page;
     };
 
-    send(pageUrl(), get(), headers)
-        .then((response) => response.text().then((text) => ({ status: response.status, text })))
-        .then((answer) => {
-            if (answer.status !== 200 || !looksRight(answer.text)) {
-                res.status(502).type('text/plain').send(`YouTube answered ${answer.status}`);
-                return;
-            }
-            res.status(200).type('text/html').send(answer.text);
-        })
-        .catch((error) => res.status(502).type('text/plain').send(String((error && (error.code || error.message)) || 'no answer')));
+    // YouTube slow to answer: the kept page now, while the fresh one is still kept for next time.
+    const slow = setTimeout(handKept, waitFor());
+
+    askYouTube(req.get('accept-language')).then((page) => {
+        clearTimeout(slow);
+        answer(200, 'text/html', page, 'fresh');
+    }, (error) => {
+        clearTimeout(slow);
+        if (!handKept()) answer(502, 'text/plain', String((error && (error.code || error.message)) || 'no answer'));
+    });
 });
 
-module.exports = { attach, ROUTE, APP_AGENT, looksRight };
+const forget = () => {
+    kept.page = null;
+    kept.at = 0;
+    kept.asking = null;
+};
+
+module.exports = { attach, warm, forget, ROUTE, APP_AGENT, looksRight };

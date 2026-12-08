@@ -18,7 +18,8 @@ var KEYS = ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFast
     'Exit', 'Info', 'Caption', 'Search', 'Guide'];
 
 var loader = { app: null, script: null, hash: '/', search: '', awaySince: 0, tries: 0, writing: false, written: false, writtenAt: 0, windows: 0,
-    bundled: null, build: { version: '0', flavor: 'modern' }, flavour: 'browser', loads: 0, serviceDown: false, woke: '', using: 'bundled', version: '0' };
+    bundled: null, build: { version: '0', flavor: 'modern' }, flavour: 'browser', loads: 0, serviceDown: false, pageMissed: false,
+    woke: '', using: 'bundled', version: '0' };
 
 // Self-updating, as youtube-dummy keeps TizenTube's script current: UltimatiumTube's script is
 // published with each version under updates/ in its GitHub repository. Once YouTube is open, the app
@@ -134,6 +135,7 @@ function prelude(hash) {
         + 'window.__tubeFlavour = ' + JSON.stringify(loader.flavour) + ';'
         + 'window.__tubeFirstLoad = ' + (loader.loads === 1 ? 'true' : 'false') + ';'
         + 'window.__tubeServiceDown = ' + (loader.serviceDown ? 'true' : 'false') + ';'
+        + 'window.__tubePageMissed = ' + (loader.pageMissed ? 'true' : 'false') + ';'
         + 'window.__tubeStarted = false;'
         + 'window.__tubeService = ' + JSON.stringify(SERVICE) + ';'
         + 'document.addEventListener("keydown", function (event) {'
@@ -210,7 +212,9 @@ function retry(why, title) {
 // TV asks for it as Samsung's YouTube app does. In YT Dummy mode, or when the service does not answer
 // at once, YouTube is asked directly, as youtube-dummy asks it.
 var APP_PAGE = SERVICE + '/__tube/tvpage';
-var SERVICE_WITHIN = 4000;
+// The service asks YouTube for the page and hands it on; on a busy TV, or with YouTube slow to answer,
+// that takes more than a few seconds, and a page cut short was taken for a service that never started.
+var SERVICE_WITHIN = 15000;
 
 function looksLikeYouTube(html) {
     return !!html && html.indexOf('<html') !== -1;
@@ -220,7 +224,10 @@ function looksLikeYouTube(html) {
 // opened, and a TV may never have started it. The app starts it itself, as a Tizen app starts its
 // own service, at every opening.
 var SERVICE_NAME = 'UltimatiumTubeService';
-var SERVICE_STARTS_WITHIN = 8000;
+// A TV that has just been switched on, or has little memory free, can take this long to start it.
+var SERVICE_STARTS_WITHIN = 20000;
+// Asked to start again partway, in case the TV let the first ask go.
+var WAKE_AGAIN_AFTER = 7000;
 
 function wakeService() {
     try {
@@ -256,13 +263,21 @@ function ping(done) {
     }
 }
 
-function untilServiceAnswers(done) {
+function untilServiceAnswers(done, within) {
     var started = Date.now();
+    var wokenAgain = false;
     var look = function () {
         ping(function (alive) {
+            var waited = Date.now() - started;
             if (alive) done(true);
-            else if (Date.now() - started > SERVICE_STARTS_WITHIN) done(false);
-            else setTimeout(look, 500);
+            else if (waited > (within || SERVICE_STARTS_WITHIN)) done(false);
+            else {
+                if (!wokenAgain && waited > WAKE_AGAIN_AFTER) {
+                    wokenAgain = true;
+                    wakeService();
+                }
+                setTimeout(look, 500);
+            }
         });
     };
     look();
@@ -273,44 +288,72 @@ function directly(done) {
     get(YOUTUBE, done);
 }
 
+// The page through the service, asked for twice before YouTube is asked directly. The service keeps the
+// last page YouTube gave it and hands that on when YouTube is slow, so a second ask rarely misses.
+function appPage(done) {
+    get(APP_PAGE, function (html) {
+        if (looksLikeYouTube(html)) {
+            done(html);
+            return;
+        }
+        say('UltimatiumTube', 'Loading YouTube...');
+        get(APP_PAGE, function (again) {
+            done(looksLikeYouTube(again) ? again : null);
+        }, SERVICE_WITHIN);
+    }, SERVICE_WITHIN);
+}
+
+function throughService(done) {
+    appPage(function (html) {
+        if (html) {
+            loader.flavour = 'app';
+            loader.serviceDown = false;
+            loader.pageMissed = false;
+            done(html);
+            return;
+        }
+        // The service is running, YouTube did not give it the page in time: not a service that failed.
+        loader.serviceDown = false;
+        loader.pageMissed = true;
+        directly(done);
+    });
+}
+
+// The service is looked for first, with a quick ping. One that is not running as the app opens is
+// started and waited for; at each later load of YouTube in this opening of the app (after a sign-in, a
+// mode chosen) it is started and looked for again briefly, so it is used as soon as it is up.
 function fetchPage(done) {
     if (settings().uiMode === 'stock') {
         directly(done);
         return;
     }
-    get(APP_PAGE, function (html) {
-        if (looksLikeYouTube(html)) {
-            loader.flavour = 'app';
-            loader.serviceDown = false;
-            done(html);
+    ping(function (alive) {
+        if (alive) {
+            throughService(done);
             return;
         }
-        // Not answering: started now, and waited for a few seconds, before YouTube is loaded directly;
-        // once in an opening of the app, not again on each page after.
-        if (loader.serviceDown) {
-            directly(done);
+        // Waited for at length only as the app opens; on a later load (after a sign-in, a mode chosen)
+        // it is started and looked for briefly, so YouTube comes back quickly either way.
+        if (loader.serviceDown || loader.loads > 0) {
+            wakeService();
+            untilServiceAnswers(function (now) {
+                if (now) throughService(done);
+                else directly(done);
+            }, 3000);
             return;
         }
         say('UltimatiumTube', 'Starting UltimatiumTube\u2019s service...');
         wakeService();
-        untilServiceAnswers(function (alive) {
-            if (!alive) {
-                loader.serviceDown = true;
-                directly(done);
+        untilServiceAnswers(function (started) {
+            if (started) {
+                throughService(done);
                 return;
             }
-            get(APP_PAGE, function (again) {
-                if (!looksLikeYouTube(again)) {
-                    loader.serviceDown = true;
-                    directly(done);
-                    return;
-                }
-                loader.flavour = 'app';
-                loader.serviceDown = false;
-                done(again);
-            }, SERVICE_WITHIN + 2000);
+            loader.serviceDown = true;
+            loader.pageMissed = false;
+            directly(done);
         });
-    }, SERVICE_WITHIN);
+    });
 }
 
 function load() {

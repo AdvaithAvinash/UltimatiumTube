@@ -39,6 +39,8 @@ const TIZEN = `window.tizen = { tvinputdevice: { registerKey: () => undefined },
     const standIn = await new Promise((resolve) => {
         const server = require('http').createServer((req, res) => {
             if (process.env.TUBE_DEBUG) console.log('stand-in asked', req.url);
+            // As the app's service answers: its ping with 204 (service/lib/bootRoutes.js), the page with the page.
+            if (req.url.indexOf('/__tube/ping') === 0) { res.writeHead(204, { 'access-control-allow-origin': '*' }); res.end(); return; }
             if (req.url.indexOf('/__tube/tvpage') !== 0) { res.writeHead(404); res.end(); return; }
             require('child_process').execFile('curl', ['-sS', '-m', '20', '--compressed', '-A', APP_AGENT, '-H', 'Accept-Language: en-US',
                 'https://www.youtube.com/tv'], { maxBuffer: 8 * 1024 * 1024 }, (error, body) => {

@@ -131,7 +131,7 @@ const TIZEN = `(() => {
     // for a few seconds, first).
     const starting = await (async () => { const end = Date.now() + 4000; while (Date.now() < end) { const t = await loaderPage.evaluate(() => document.body.innerText).catch(() => ''); if (/Starting UltimatiumTube\u2019s service/.test(t)) return true; await sleep(200); } return false; })();
     check('the service not answering, the loader starts it and says so', starting);
-    const waitingFor = async () => { const end = Date.now() + 20000; while (Date.now() < end) { const t = await loaderPage.evaluate(() => document.body.innerText).catch(() => ''); if (/Cannot reach YouTube/.test(t) && /Trying again/.test(t)) return t; await sleep(300); } return loaderPage.evaluate(() => document.body.innerText); };
+    const waitingFor = async () => { const end = Date.now() + 40000; while (Date.now() < end) { const t = await loaderPage.evaluate(() => document.body.innerText).catch(() => ''); if (/Cannot reach YouTube/.test(t) && /Trying again/.test(t)) return t; await sleep(300); } return loaderPage.evaluate(() => document.body.innerText); };
     const waiting = await waitingFor();
     check('while YouTube cannot be reached, the loader says so and tries again', /Cannot reach YouTube/.test(waiting) && /Trying again/.test(waiting), waiting.slice(0, 120));
 
@@ -210,9 +210,13 @@ const TIZEN = `(() => {
     })));
     check('wallpapers come from the app\u2019s own files, with no service running', /^blob: \d+x\d+$/.test(asset) && !/^blob: 0x/.test(asset), asset);
     check('and nothing outside the wallpapers is handed out', (await (await ourWindow()).evaluate(() => new Promise((resolve) => window.opener.tubeAsset('loader.js', resolve)))) === null);
+    const fakeService = { page: true };
     const service = await new Promise((resolve) => {
         const fake = require('http').createServer((req, res) => {
+            // As the app's service answers: its ping with 204, the page with the page.
+            if (req.url.indexOf('/__tube/ping') === 0) { res.writeHead(204, { 'access-control-allow-origin': '*' }); res.end(); return; }
             if (req.url.indexOf('/__tube/tvpage') !== 0) { res.writeHead(404); res.end(); return; }
+            if (!fakeService.page) { res.writeHead(502, { 'access-control-allow-origin': '*' }); res.end('YouTube answered 500'); return; }
             res.writeHead(200, { 'content-type': 'text/html', 'access-control-allow-origin': '*' });
             res.end('<!DOCTYPE html><html><head><title>YouTube</title><script>window.__ytApp = "samsung app";</script></head><body>'
                 + '<div id="yt">stand-in youtube tv</div><script>window._yttv = {};</script></body></html>');
@@ -223,6 +227,13 @@ const TIZEN = `(() => {
     const appPage = async () => { const win = await ourWindow(); return win ? win.evaluate(() => `${window.__ytApp || ''}|${window.__tubeFlavour}`).catch(() => '') : ''; };
     check('in UltimatiumTube mode the page is the one YouTube gives Samsung\'s YouTube app, from the service',
         await until(async () => (await appPage()) === 'samsung app|app', 15000), await appPage());
+    check('and the page is not told the service failed', (await (await ourWindow()).evaluate(() => `${window.__tubeServiceDown}|${window.__tubePageMissed}`)) === 'false|false');
+    fakeService.page = false;
+    await loaderPage.evaluate(() => window.postMessage({ tube: 'reload', hash: '/' }, '*'));
+    const missed = async () => { const win = await ourWindow(); return win ? win.evaluate(() => `${window.__tubeFlavour}|${window.__tubeServiceDown}|${window.__tubePageMissed}`).catch(() => '') : ''; };
+    check('the service running but YouTube not giving it the page: YouTube directly, and not called a service that did not start',
+        await until(async () => (await missed()) === 'browser|false|true', 25000), await missed());
+    fakeService.page = true;
     await loaderPage.evaluate(() => {
         localStorage.setItem('tube.settings', JSON.stringify({ uiMode: 'stock' }));
         window.postMessage({ tube: 'reload', hash: '/' }, '*');

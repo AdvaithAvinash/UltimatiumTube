@@ -436,4 +436,14 @@ Two build-time gates, one per side.
   your remote* again. The widget's `index.html` starts `loader.js` only when the page is on screen
   (`loadOnlyIfShown`), for a TV that does not hand the launch over. That widget does not self-update:
   the loader does not run in Cobalt.
+- **A steadier start for the service (1.19.2):** "UltimatiumTube's service did not start" was shown
+  whenever `/__tube/tvpage` did not answer within 4 s, then 6 s, though the service was running and only
+  YouTube (fetched by the service on a slow TV) was late; and a service still starting after 8 s was
+  given up on for the whole opening. `app/loader.js` now pings first (`/__tube/ping`); a service that is
+  not running is woken, woken again after 7 s, and waited for up to 20 s on the first load of an opening
+  (3 s on later loads, and asked again at each); the page is asked for twice, 15 s each. A running
+  service whose page did not come sets `__tubePageMissed`, a notice of its own, instead of
+  `__tubeServiceDown`. `service/lib/tvPage.js` keeps the last good page for 30 minutes and hands it on
+  when YouTube has not answered in 6 s or fails (`X-Tube-Page: kept`), sends one ask to YouTube however
+  many wait, and on a TV fetches the page once 4 s after the service starts (`warm`).
 

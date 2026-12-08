@@ -113,6 +113,8 @@ launchApp.attach(app);
 youtubePlaylist.attach(app);
 keep.attach(app);
 tvPage.attach(app);
+// On a TV, YouTube's TV page is asked for once early, so the app finds one waiting when it opens.
+if (isTV) tvPage.warm(4000);
 
 // What the engine refused under the policy above: one line in the log for each, so a navigation that
 // was kept on this service shows up in /__tube/log.

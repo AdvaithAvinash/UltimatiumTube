@@ -17,6 +17,7 @@ const WELCOME = [
 ];
 
 const WHATS_NEW = [
+    ['Hearted comments', 'Comments the channel gave a heart are marked \u201c\u2764 by @channel\u201d beside their time, as on YouTube\u2019s website and phone app. Under Settings > Player controls'],
     ['Steadier start', 'The app waits longer for its service on a TV just switched on, and the service keeps YouTube\u2019s page for when YouTube is slow: far fewer \u201cservice did not start\u201d notices'],
     ['Sign-in on Tizen 5.0 and older, again', 'The Tizen 5.0 package runs in Samsung\u2019s own YouTube engine again, as 1.14 and 1.15 did: sign in with your phone or your remote'],
     ['View as: Video, Audio or Lyrics', 'A View as button in the player, for everyone: the song\u2019s art alone, or its lyrics line by line to sing along'],

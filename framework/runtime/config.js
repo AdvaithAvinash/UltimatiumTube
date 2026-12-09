@@ -162,6 +162,7 @@ const defaultConfig = {
   enablePreviousNextButtons: false,
   enableMPButton: true,
   enableViewAsButton: true,
+  showHeartedComments: true,
   enableSuperThanksButton: true,
   enableAIAskButton: true,
 

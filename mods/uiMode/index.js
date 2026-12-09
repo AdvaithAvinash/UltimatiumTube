@@ -46,7 +46,7 @@ const PRESETS = {
         enableChapterSkips: false, autoSkipIntros: false,
         enableDeArrow: false, enableDeArrowThumbnails: false, enableReturnDislike: false, enableHqThumbnails: false,
         rememberPlaybackSpeed: false, rememberChannelSpeed: false, enableSmartResume: false, defaultPlaybackSpeed: 1,
-        enablePreviousNextButtons: false, enableMPButton: false, enableViewAsButton: false,
+        enablePreviousNextButtons: false, enableMPButton: false, enableViewAsButton: false, showHeartedComments: false,
         enableHideEndScreenCards: false, enableYouThereRenderer: true, enablePaidPromotionOverlay: true,
         enableSigninReminder: true, hideShoppingAction: false, enableSuperThanksButton: true, enableAIAskButton: true,
         enableSmartSearch: false, confirmExit: false, videoFit: 'original',

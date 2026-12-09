@@ -48,6 +48,7 @@ import './quality/index.js';
 import './queue/queue.js';
 import './player/index.js';
 import './dislike/index.js';
+import './comments/hearts.js';
 import './queue/shelf.js';
 import './shell/whosWatching.js';
 

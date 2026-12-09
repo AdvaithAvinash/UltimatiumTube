@@ -446,4 +446,16 @@ Two build-time gates, one per side.
   `__tubeServiceDown`. `service/lib/tvPage.js` keeps the last good page for 30 minutes and hands it on
   when YouTube has not answered in 6 s or fails (`X-Tube-Page: kept`), sends one ask to YouTube however
   many wait, and on a TV fetches the page once 4 s after the service starts (`warm`).
+- **Hearted comments (1.19.3):** YouTube's TV app is sent no heart for a comment (its
+  `commentRenderer` has no heart field at all). `mods/comments/hearts.js` asks the website (WEB client,
+  signed out, in the TV's language) for the same video when the TV's watch answer names it
+  (`currentVideoEndpoint`): the watch answer's `comments-section` token, then up to ten pages of 20
+  comments. The hearts are read from `frameworkUpdates.entityBatchUpdate.mutations`
+  (`commentEntityPayload.properties.toolbarStateKey` against the
+  `engagementToolbarStateEntityPayload` whose `heartState` is `TOOLBAR_HEART_STATE_HEARTED`, and
+  YouTube's own words, `toolbar.heartActiveTooltip`). Each page of the TV's comments
+  (`continuationContents`) is matched by `commentId`, and a hearted comment's `publishedTimeText`, which
+  the TV's comment tile draws after the author, gets " · ❤ by @channel". A TV page holding an id
+  not yet seen asks the website for its next page. The website's answers are parsed with `nativeJson()`
+  so the hooks do not take them for the TV's. `showHeartedComments` (on; off in YT Dummy).
 

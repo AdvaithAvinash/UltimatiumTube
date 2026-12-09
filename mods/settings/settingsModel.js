@@ -491,6 +491,8 @@ const GROUPS = [
         'Skip between videos in a playlist from the control row', CONTROLS),
       Switch('enableMPButton', 'Mini player', 'Shrink the video and keep browsing',
         CONTROLS),
+      Switch('showHeartedComments', 'Hearted comments',
+        'Mark the comments the channel gave a heart (\u2764 by the channel), as YouTube\u2019s website shows them', MESSAGE),
       Switch('enableViewAsButton', 'View as',
         'Watch the video, listen with the song\u2019s art alone, or sing along with its lyrics', CONTROLS),
       Switch('enableSuperThanksButton', 'Super Thanks',

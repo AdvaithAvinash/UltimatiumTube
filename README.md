@@ -77,6 +77,9 @@ with YouTube's own TV interface left as it is.
   one YouTube keeps for Premium: *Audio only* shows the song's art and name over the video, *Lyrics*
   shows its words line by line as it plays, to sing along. Lyrics come from
   [LRCLIB](https://lrclib.net), or YouTube Music when LRCLIB has none.
+- **Hearted comments.** Comments the channel gave a heart show "❤ by @channel" beside their time,
+  as on YouTube's website and phone app; YouTube's TV app never shows them. It can be turned off under
+  Player controls.
 - **Stremio addons and Grayjay plugins.** A movie, series and video screen built for the TV: a hero
   banner, rows of posters, search, a library, continue watching and a player, fed by any
   [Stremio](https://www.stremio.com) addon and any [Grayjay](https://grayjay.app) plugin.
@@ -211,7 +214,7 @@ phone page.
 | Startup | The page to open, who's-watching prompts |
 | Channels and words | Hidden channels, hidden words, a speed for each channel, the phone page |
 | Feed, Sidebar, Navigation | Shorts, hide watched videos, thumbnails, sidebar sections, scroll speed |
-| Playback, Subtitles, Player controls | Quality, codec, video fit (original, zoom to fill, zoom 1.15x / 1.33x / 1.5x, stretch), default speed (up to 20x), remembered speed, subtitle tracks, extra player buttons (mini player, View as) |
+| Playback, Subtitles, Player controls | Quality, codec, video fit (original, zoom to fill, zoom 1.15x / 1.33x / 1.5x, stretch), default speed (up to 20x), remembered speed, subtitle tracks, extra player buttons (mini player, View as), hearted comments |
 | Overlays and prompts | Clear title and time over the video, shopping card, end screen cards, up next, "Are you still watching?", sign-in reminder |
 
 ### Interface modes

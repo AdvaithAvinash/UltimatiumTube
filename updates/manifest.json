@@ -1,15 +1,15 @@
 {
   "name": "UltimatiumTube",
-  "version": "1.19.3",
+  "version": "1.19.4",
   "protocol": 1,
   "files": {
     "modern": {
       "path": "userScript.js",
-      "length": 207789
+      "length": 209190
     },
     "legacy": {
       "path": "userScript.legacy.js",
-      "length": 212820
+      "length": 214214
     }
   }
 }

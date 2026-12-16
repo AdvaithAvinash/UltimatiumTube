@@ -434,7 +434,7 @@ Two build-time gates, one per side.
   web engine's launch settings taken out. The service, unchanged since 1.14 apart from `/__tube/tvpage`,
   serves `/tv` with the userscript on it (`pageHost()` is `'service'`), and Cobalt offers *Sign in with
   your remote* again. The widget's `index.html` starts `loader.js` only when the page is on screen
-  (`loadOnlyIfShown`), for a TV that does not hand the launch over. That widget does not self-update:
+  (`loadOnlyIfShown`, removed again in 1.19.4), for a TV that does not hand the launch over. That widget does not self-update:
   the loader does not run in Cobalt.
 - **A steadier start for the service (1.19.2):** "UltimatiumTube's service did not start" was shown
   whenever `/__tube/tvpage` did not answer within 4 s, then 6 s, though the service was running and only
@@ -458,4 +458,18 @@ Two build-time gates, one per side.
   the TV's comment tile draws after the author, gets " · ❤ by @channel". A TV page holding an id
   not yet seen asks the website for its next page. The website's answers are parsed with `nativeJson()`
   so the hooks do not take them for the TV's. `showHeartedComments` (on; off in YT Dummy).
+- **Lyrics found again (1.19.4, #58):** the TV's player answer now carries `videoDetails` with no
+  `title` or `author` (only the id, length, channel id and thumbnail), so `songOf()` had nothing and
+  every song read "No words found" without LRCLIB ever being asked. `mods/viewAs/index.js` reads the
+  title and channel from the watch answer (`currentVideoEndpoint`, then
+  `videoMetadataRenderer.title` and its `owner.videoOwnerRenderer.title`), keeps them per video
+  (`nameOf`, `named`), fills them into the player's details whichever answer comes first, and shows
+  "Looking for the words" for up to 8 s while the name is awaited. LRCLIB answers that are not JSON
+  (an error page, a refusal) are asked for again through the service, as a failed request was.
+- **The 5.0 widget's page is 1.14's again (1.19.4, #61):** 1.19.1 gave the 5.0 widget's `index.html` a
+  fallback that started `loader.js` 1.5 s after launch if the page reported itself shown. A TV that
+  starts that page beside Cobalt then opened YouTube in its web engine, where Tizen 5.0 fails to sign
+  in, exactly as 1.18 did. `tools/package.js` now writes 1.14's page word for word
+  (`CONTAINER_PAGE`, `containerPage`), with no script: the 5.0 widget's config.xml and page are 1.14's
+  apart from the version. The TV tests drive the 5.0 widget's script through the 5.5 loader page.
 

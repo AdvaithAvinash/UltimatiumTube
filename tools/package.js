@@ -210,33 +210,29 @@ function useContainer(staging) {
         .replace(/\n\n\n+/g, '\n\n'));
 }
 
-// The page shown only on a TV that does not hand the launch over to Cobalt: YouTube is loaded there in
-// the TV's web engine, as the 5.5 widget does. Started only while the page is on screen, so a TV that
-// keeps it in the background behind Cobalt never loads YouTube twice.
-const FALLBACK = [
-    '<script>',
-    '(function () {',
-    '    var started = false;',
-    '    function start() {',
-    '        if (started || document.hidden) return;',
-    '        started = true;',
-    "        var script = document.createElement('script');",
-    "        script.src = 'loader.js';",
-    '        document.body.appendChild(script);',
-    '    }',
-    "    document.addEventListener('visibilitychange', function () { setTimeout(start, 1500); });",
-    '    setTimeout(start, 1500);',
-    '}());',
-    '</script>'
-].join('\n');
+// The 5.0 widget's own page, word for word as 1.14 and 1.15 shipped it: the TV starts Samsung's Cobalt
+// container in its place, so it runs nothing. 1.19.1 to 1.19.3 started the TV-engine loader from here
+// when the page reported itself shown, and a TV that starts this page as well as handing over to Cobalt
+// then opened YouTube in its own engine, where Tizen 5.0 cannot sign in (#61).
+const CONTAINER_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UltimatiumTube</title>
+</head>
+<body style="margin:0;background:#000;color:#aaa;font:1.4vw monospace;padding:6vh 6vw">
+<p>This app runs inside Samsung's Cobalt container, which the television starts in place of this
+page. Seeing this means the set did not hand the launch over.</p>
+</body>
+</html>
+`;
 
-function loadOnlyIfShown(staging) {
+function containerPage(staging) {
     const path = join(staging, 'index.html');
-    const html = readFileSync(path, 'utf8');
-    const tag = '<script src="loader.js"></script>';
-    if (html.indexOf(tag) === -1) throw friendly('index.html no longer loads loader.js as expected.');
-
-    writeFileSync(path, html.replace(tag, FALLBACK));
+    if (readFileSync(path, 'utf8').indexOf('<script src="loader.js"></script>') === -1) {
+        throw friendly('index.html no longer loads loader.js as expected.');
+    }
+    writeFileSync(path, CONTAINER_PAGE);
 }
 
 // Cobalt 20 has no --content, so --base_url points at the service instead.
@@ -322,7 +318,7 @@ async function packageApp(config, app) {
         writeBuild(staging, config, app);
         if (app.container) {
             useContainer(staging);
-            loadOnlyIfShown(staging);
+            containerPage(staging);
         }
         if (app.servedFrom) servePage(staging, app.servedFrom);
         addCobaltProfile(staging);
@@ -363,4 +359,4 @@ async function main() {
 
 if (require.main === module) main().catch((err) => ui.crash(err));
 
-module.exports = { useContainer, loadOnlyIfShown, servePage, APPS };
+module.exports = { useContainer, containerPage, CONTAINER_PAGE, servePage, APPS };

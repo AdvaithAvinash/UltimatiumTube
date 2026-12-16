@@ -19,10 +19,12 @@ const MODES = ['video', 'audio', 'lyrics'];
 const NAMES = { video: 'Video', audio: 'Audio only', lyrics: 'Lyrics' };
 const LRCLIB = 'https://lrclib.net/api';
 const WAIT = 12000;
+// How long the song's name is waited for, from YouTube's watch answer, before "No words found".
+const NAME_WAIT = 8000;
 
 const state = {
-    mode: 'video', details: null, videoId: '', words: null, asking: '', lastLine: -2,
-    box: null, parts: null, cache: {}, cached: [], timer: 0
+    mode: 'video', details: null, videoId: '', words: null, asking: '', waiting: '', lastLine: -2,
+    box: null, parts: null, cache: {}, cached: [], timer: 0, names: {}, named: []
 };
 
 const isMode = (mode) => MODES.indexOf(mode) !== -1;
@@ -53,9 +55,12 @@ const viaService = (url) => getJson(servicePath('/__tube/fetch'), {
     return JSON.parse(got.body);
 });
 
+// Any answer but a good one (refused, an error page, no answer in time) is asked for again through the service.
 const lrclib = (path) => {
     const url = `${LRCLIB}${path}`;
-    return getJson(url).catch(() => viaService(url));
+    return getJson(url)
+        .catch(() => null)
+        .then((answer) => (Array.isArray(answer) || (answer && typeof answer === 'object') ? answer : viaService(url)));
 };
 
 const fromLrclib = (song) => lrclib(`/search?${query({ track_name: song.track, artist_name: song.artist })}`)
@@ -133,10 +138,20 @@ const askWords = () => {
 
     const song = songOf(details);
     if (!song || !song.track) {
-        remember(videoId, null);
+        // YouTube's TV app is not sent the video's title in the player's answer: it comes in the watch
+        // answer, which may come later. "Looking" until then, for a while.
+        if (!state.names[videoId] && state.waiting !== videoId) {
+            state.waiting = videoId;
+            setTimeout(() => {
+                if (state.waiting !== videoId) return;
+                state.waiting = '';
+                draw();
+            }, NAME_WAIT);
+        }
         draw();
         return;
     }
+    if (state.waiting === videoId) state.waiting = '';
 
     state.asking = videoId;
     const done = (words) => {
@@ -292,7 +307,7 @@ function draw() {
 
     const lyricsWanted = state.mode === 'lyrics';
     const words = state.words;
-    const looking = lyricsWanted && !words && state.asking === state.videoId;
+    const looking = lyricsWanted && !words && (state.asking === state.videoId || state.waiting === state.videoId);
     const missing = lyricsWanted && !words && !looking;
 
     // Audio, or Lyrics with no words to show: the song's art and its name.
@@ -340,12 +355,50 @@ const openViewAs = () => {
 
 // --- following the player
 
+// The video's title and channel as YouTube's TV app is sent them: in the watch answer, not the
+// player's (whose videoDetails carries no title or author for the TV).
+const nameOf = (answer) => {
+    const endpoint = answer && answer.currentVideoEndpoint && answer.currentVideoEndpoint.watchEndpoint;
+    const videoId = endpoint && endpoint.videoId;
+    if (!videoId) return null;
+
+    const meta = find(answer.contents, (node) => !!(node.videoMetadataRenderer && node.videoMetadataRenderer.title), 0);
+    const about = meta && meta.videoMetadataRenderer;
+    const owner = about && about.owner && about.owner.videoOwnerRenderer;
+    const title = about ? textOf(about.title).trim() : '';
+    return title ? { videoId: String(videoId), title, author: owner ? textOf(owner.title).trim() : '' } : null;
+};
+
+// The player's details, with the title and channel filled in where the player's answer has none.
+const named = (details) => {
+    const name = state.names[details.videoId];
+    if (!name || (details.title && details.author)) return details;
+    return Object.assign({}, details, { title: details.title || name.title, author: details.author || name.author });
+};
+
+const keepName = (name) => {
+    if (!state.names[name.videoId]) state.named.push(name.videoId);
+    state.names[name.videoId] = name;
+    if (state.named.length > 30) delete state.names[state.named.shift()];
+};
+
+onResponse('view as: name', ['currentVideoEndpoint'], (response) => {
+    const name = nameOf(response);
+    if (!name) return;
+    keepName(name);
+    if (name.videoId !== state.videoId || !state.details) return;
+
+    state.details = named(state.details);
+    if (state.mode === 'lyrics') askWords();
+    if (state.mode !== 'video') draw();
+});
+
 onResponse('view as', ['videoDetails'], (response) => {
     const details = response && response.videoDetails;
     if (!details || !details.videoId) return;
     if (details.videoId === state.videoId && state.details) return;
 
-    state.details = details;
+    state.details = named(details);
     state.videoId = details.videoId;
     state.words = Object.prototype.hasOwnProperty.call(state.cache, details.videoId) ? state.cache[details.videoId] : null;
     state.lastLine = -2;
@@ -382,4 +435,4 @@ const start = () => {
 
 const enabled = () => configRead('enableViewAsButton') !== false;
 
-export { openViewAs, setViewAs, start, state, draw, enabled, musicWordsOf, MODES, NAMES };
+export { openViewAs, setViewAs, start, state, draw, enabled, musicWordsOf, nameOf, MODES, NAMES };

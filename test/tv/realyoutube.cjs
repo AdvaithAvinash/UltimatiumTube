@@ -22,6 +22,11 @@ const TIZEN = `window.tizen = { tvinputdevice: { registerKey: () => undefined },
 (async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'realwgt-'));
     execFileSync('unzip', ['-q', WGT, '-d', dir]);
+    // The 5.0 widget's own page runs nothing (the TV starts Cobalt in its place): its script is run
+    // here through the 5.5 widget's loader page.
+    if (/required_version="3\.0"/.test(fs.readFileSync(path.join(dir, 'config.xml'), 'utf8'))) {
+        fs.copyFileSync(path.join(__dirname, '..', '..', 'app', 'index.html'), path.join(dir, 'index.html'));
+    }
     const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
     const browser = await chromium.launch(Object.assign({
         args: ['--disable-web-security', '--allow-file-access-from-files', '--disable-popup-blocking', '--ignore-certificate-errors',

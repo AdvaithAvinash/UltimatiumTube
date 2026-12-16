@@ -179,8 +179,9 @@ engine of Samsung's own YouTube app (Cobalt), the way 1.14 and 1.15 did, with Ul
 the app's own service. On those TVs, signing in failed in the TV's web browser ("Something went wrong"
 after the code was confirmed); inside Samsung's YouTube engine it works, and *Sign in with your remote* is
 offered again beside *Sign in with your phone*. That package does not update itself: install the new
-`.wgt` for each version. On a TV that does not hand the app over to that engine, it loads YouTube in the
-TV's web browser instead, as before.
+`.wgt` for each version. From 1.19.4 the package's own page is 1.14's again, word for word, and never
+opens YouTube in the TV's web browser: 1.19.1 to 1.19.3 could, on a TV that starts that page beside
+Samsung's engine, and signing in then failed as in 1.18 (#61).
 
 Not sure of your version? On the TV: Settings > Support > About This TV. A 2020 or later TV is Tizen 5.5
 or above; 2017 to 2019 is Tizen 3 to 5.

@@ -143,4 +143,44 @@ check('YouTube Music’s words, timed or plain', () => {
     assert.strictEqual(viewAs.musicWordsOf({ contents: {} }), null);
 });
 
+// YouTube's TV app is sent no title or author in the player's videoDetails (#58): they come in the
+// watch answer, and the words are asked for once they have.
+const watchAnswer = (videoId, title, author) => ({
+    currentVideoEndpoint: { watchEndpoint: { videoId } },
+    contents: { singleColumnWatchNextResults: { results: { results: { contents: [{ itemSectionRenderer: { contents: [
+        { videoMetadataRenderer: { title: { runs: [{ text: title }] }, owner: { videoOwnerRenderer: { title: { simpleText: author } } } } }
+    ] } }] } } } }
+});
+
+check('the song\u2019s name, from the TV\u2019s watch answer', () => {
+    assert.deepStrictEqual(viewAs.nameOf(watchAnswer('w1', 'The Weeknd - Blinding Lights (Official Video)', 'The Weeknd')),
+        { videoId: 'w1', title: 'The Weeknd - Blinding Lights (Official Video)', author: 'The Weeknd' });
+    assert.strictEqual(viewAs.nameOf({ currentVideoEndpoint: { watchEndpoint: { videoId: 'w1' } }, contents: {} }), null);
+    assert.strictEqual(viewAs.nameOf({}), null);
+});
+
+check('player details with no title: "Looking", then the words asked for once the watch answer names the song', () => {
+    const asked = [];
+    global.window.fetch = (url) => { asked.push(String(url)); return new Promise(() => { }); };
+    JSON.parse(JSON.stringify({ videoDetails: { videoId: 'tv1', lengthSeconds: '263', channelId: 'UC1' } }));
+    viewAs.setViewAs('lyrics');
+    const box = page.player.childNodes[0];
+    assert.ok(/Looking/.test(textsIn(box)), textsIn(box));
+    assert.strictEqual(asked.length, 0);
+
+    JSON.parse(JSON.stringify(watchAnswer('tv1', 'The Weeknd - Blinding Lights (Official Video)', 'TheWeekndVEVO')));
+    assert.strictEqual(viewAs.state.details.title, 'The Weeknd - Blinding Lights (Official Video)');
+    assert.strictEqual(viewAs.state.asking, 'tv1');
+    assert.ok(asked.some((url) => /lrclib\.net\/api\/search\?track_name=Blinding%20Lights&artist_name=The%20Weeknd/.test(url)), asked.join(' '));
+    viewAs.setViewAs('video');
+});
+
+check('the watch answer before the player\u2019s: the name is kept for it', () => {
+    global.window.fetch = () => new Promise(() => { });
+    JSON.parse(JSON.stringify(watchAnswer('tv2', 'Rick Astley - Never Gonna Give You Up', 'Rick Astley')));
+    JSON.parse(JSON.stringify({ videoDetails: { videoId: 'tv2', lengthSeconds: '213' } }));
+    assert.strictEqual(viewAs.state.details.title, 'Rick Astley - Never Gonna Give You Up');
+    assert.strictEqual(viewAs.state.details.author, 'Rick Astley');
+});
+
 finish();
